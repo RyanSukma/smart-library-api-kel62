@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Smart Library Dashboard</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      font-family: Arial, Helvetica, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      background: #f4f7fb;
+      color: #1f2937;
+    }
+
+    .container {
+      width: min(1100px, 92%);
+      margin: 30px auto;
+    }
+
+    h1, h2, h3 {
+      margin-top: 0;
+    }
+
+    .header {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: white;
+      padding: 24px;
+      border-radius: 18px;
+      margin-bottom: 24px;
+      box-shadow: 0 12px 30px rgba(37, 99, 235, 0.18);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 20px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.08);
+      margin-bottom: 20px;
+    }
+
+    .top-books {
+      display: grid;
+      gap: 14px;
+    }
+
+    .top-book-item {
+      border: 2px solid #e5e7eb;
+      border-radius: 16px;
+      padding: 16px;
+      background: #fafafa;
+    }
+
+    .rank {
+      font-size: 28px;
+      margin-bottom: 8px;
+    }
+
+    .book-title {
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 6px;
+    }
+
+    .muted {
+      color: #6b7280;
+      font-size: 14px;
+    }
+
+    .count-badge {
+      display: inline-block;
+      margin-top: 10px;
+      padding: 8px 12px;
+      background: #dbeafe;
+      color: #1d4ed8;
+      border-radius: 999px;
+      font-weight: bold;
+      font-size: 14px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+
+    th, td {
+      padding: 12px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: left;
+      font-size: 14px;
+    }
+
+    th {
+      background: #f9fafb;
+    }
+
+    form {
+      display: grid;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    input, select, button {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      font-size: 14px;
+    }
+
+    button {
+      background: #2563eb;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      background: #1d4ed8;
+    }
+
+    .message {
+      margin-bottom: 16px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      display: none;
+    }
+
+    .success {
+      background: #dcfce7;
+      color: #166534;
+    }
+
+    .error {
+      background: #fee2e2;
+      color: #991b1b;
+    }
+
+    @media (max-width: 900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <h1>Smart Library Dashboard</h1>
+      <p>Monitoring buku, peminjaman, pengembalian, dan 2 buku paling sering dipinjam.</p>
+    </div>
+
+    <div id="message" class="message"></div>
+
+    <div class="grid">
+      <div>
+        <div class="card">
+          <h2>Daftar Buku</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Judul Buku</th>
+                <th>Nama Penulis</th>
+                <th>Kategori</th>
+                <th>Sisa Stok</th>
+              </tr>
+            </thead>
+            <tbody id="booksTableBody"></tbody>
+          </table>
+        </div>
+
+        <div class="card">
+          <h2>Daftar Peminjaman</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Judul Buku</th>
+                <th>Member</th>
+                <th>Status</th>
+                <th>Tanggal Pinjam</th>
+                <th>Tanggal Kembali</th>
+              </tr>
+            </thead>
+            <tbody id="loansTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <h2>🏆 Top 2 Books</h2>
+          <div id="topBooks" class="top-books"></div>
+        </div>
+
+        <div class="card">
+          <h2>Form Pinjam Buku</h2>
+          <form id="borrowForm">
+            <select id="borrowBookId" required></select>
+            <select id="borrowMemberId" required></select>
+            <input type="date" id="dueDate" required />
+            <button type="submit">Pinjam Buku</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Form Return Buku</h2>
+          <form id="returnForm">
+            <select id="returnLoanId" required></select>
+            <input type="date" id="returnDate" required />
+            <button type="submit">Kembalikan Buku</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const booksTableBody = document.getElementById('booksTableBody');
+    const loansTableBody = document.getElementById('loansTableBody');
+    const topBooksContainer = document.getElementById('topBooks');
+    const borrowBookId = document.getElementById('borrowBookId');
+    const borrowMemberId = document.getElementById('borrowMemberId');
+    const returnLoanId = document.getElementById('returnLoanId');
+    const messageBox = document.getElementById('message');
+
+    async function fetchJSON(url, options = {}) {
+      const response = await fetch(url, options);
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Terjadi kesalahan.');
+      }
+
+      return data;
+    }
+
+    function showMessage(text, type = 'success') {
+      messageBox.textContent = text;
+      messageBox.className = `message ${type}`;
+      messageBox.style.display = 'block';
+
+      setTimeout(() => {
+        messageBox.style.display = 'none';
+      }, 3000);
+    }
+
+    async function loadBooks() {
+      const books = await fetchJSON('/api/books');
+
+      booksTableBody.innerHTML = books.map(book => `
+        <tr>
+          <td>${book.title}</td>
+          <td>${book.author_name || '-'}</td>
+          <td>${book.category_name || '-'}</td>
+          <td>${book.available_copies}</td>
+        </tr>
+      `).join('');
+
+      const availableBooks = books.filter(book => Number(book.available_copies) > 0);
+
+      borrowBookId.innerHTML = `
+        <option value="">Pilih Buku</option>
+        ${availableBooks.map(book => `
+          <option value="${book.id}">
+            ${book.title} (stok: ${book.available_copies})
+          </option>
+        `).join('')}
+      `;
+    }
+
+    async function loadMembers() {
+      const members = await fetchJSON('/api/members');
+
+      borrowMemberId.innerHTML = `
+        <option value="">Pilih Member</option>
+        ${members.map(member => `
+          <option value="${member.id}">
+            ${member.full_name} - ${member.member_type}
+          </option>
+        `).join('')}
+      `;
+    }
+
+    async function loadLoans() {
+      const loans = await fetchJSON('/api/loans');
+
+      loansTableBody.innerHTML = loans.map(loan => `
+        <tr>
+          <td>${loan.book_title}</td>
+          <td>${loan.member_name}</td>
+          <td>${loan.status}</td>
+          <td>${loan.loan_date ? new Date(loan.loan_date).toLocaleDateString('id-ID') : '-'}</td>
+          <td>${loan.return_date ? new Date(loan.return_date).toLocaleDateString('id-ID') : '-'}</td>
+        </tr>
+      `).join('');
+
+      const borrowedOnly = loans.filter(loan => loan.status === 'BORROWED');
+
+      returnLoanId.innerHTML = `
+        <option value="">Pilih Transaksi Peminjaman</option>
+        ${borrowedOnly.map(loan => `
+          <option value="${loan.id}">
+            ${loan.book_title} - ${loan.member_name}
+          </option>
+        `).join('')}
+      `;
+    }
+
+    async function loadTopBooks() {
+      const result = await fetchJSON('/api/reports/top-books');
+      const topBooks = result.data || [];
+
+      if (!topBooks.length) {
+        topBooksContainer.innerHTML = `<p class="muted">Belum ada data peminjaman.</p>`;
+        return;
+      }
+
+      const medals = ['🥇', '🥈'];
+
+      topBooksContainer.innerHTML = topBooks.map((book, index) => `
+        <div class="top-book-item">
+          <div class="rank">${medals[index] || '📚'}</div>
+          <div class="book-title">${book.title}</div>
+          <div class="muted">Penulis: ${book.author_name}</div>
+          <div class="muted">Kategori: ${book.category_name}</div>
+          <div class="count-badge">Dipinjam ${book.total_borrowed} kali</div>
+        </div>
+      `).join('');
+    }
+
+    async function refreshAll() {
+      await Promise.all([
+        loadBooks(),
+        loadMembers(),
+        loadLoans(),
+        loadTopBooks()
+      ]);
+    }
+
+    document.getElementById('borrowForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      try {
+        await fetchJSON('/api/loans', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            book_id: borrowBookId.value,
+            member_id: borrowMemberId.value,
+            due_date: document.getElementById('dueDate').value
+          })
+        });
+
+        showMessage('Peminjaman berhasil dicatat!', 'success');
+        e.target.reset();
+        await refreshAll();
+      } catch (error) {
+        showMessage(error.message, 'error');
+      }
+    });
+
+    document.getElementById('returnForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+
+      try {
+        await fetchJSON('/api/loans/return', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            loan_id: returnLoanId.value,
+            return_date: document.getElementById('returnDate').value
+          })
+        });
+
+        showMessage('Buku berhasil dikembalikan!', 'success');
+        e.target.reset();
+        await refreshAll();
+      } catch (error) {
+        showMessage(error.message, 'error');
+      }
+    });
+
+    refreshAll().catch(err => {
+      showMessage(err.message, 'error');
+    });
+  </script>
+</body>
+</html>
